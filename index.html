@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de Ficha Catalográfica</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="jspdf.umd.min.js"></script>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>Gerador de Ficha Catalográfica</h1>
+        <div class="theme-switch-wrapper">
+            <label class="theme-switch" for="checkbox">
+                <input type="checkbox" id="checkbox" />
+                <div class="slider round"></div>
+            </label>
+            <span id="theme-icon">🌙</span>
+        </div>
+    </div>
+
+    <div class="app-layout">
+        <div class="form-section">
+            <div class="input-group">
+                <label>Autor (Sobrenome, Nome)</label>
+                <div class="row">
+                    <input type="text" id="authorSurname" placeholder="Ex: SILVA">
+                    <input type="text" id="authorName" placeholder="Ex: Sérgio Rodrigues da">
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label>Título e Subtítulo</label>
+                <input type="text" id="title" placeholder="Título principal">
+                <input type="text" id="subtitle" placeholder="Subtítulo (se houver)">
+            </div>
+
+            <div class="row">
+                <div class="input-group">
+                    <label>Edição</label>
+                    <input type="text" id="edition" placeholder="Ex: 2. ed.">
+                </div>
+                <div class="input-group">
+                    <label>Ano</label>
+                    <input type="text" id="year" placeholder="2026">
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="input-group">
+                    <label>Local (Cidade)</label>
+                    <input type="text" id="city" placeholder="Ex: João Pessoa">
+                </div>
+                <div class="input-group">
+                    <label>Editora</label>
+                    <input type="text" id="publisher" placeholder="Ex: Editora Universitária">
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="input-group">
+                    <label>Páginas/Folhas</label>
+                    <input type="text" id="pages" placeholder="Ex: 183f.">
+                </div>
+                <div class="input-group">
+                    <label>ISBN</label>
+                    <input type="text" id="isbn" placeholder="978-...">
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label>Notas (Orientador, Tipo de Trabalho)</label>
+                <textarea id="notes" rows="3" placeholder="Orientador: Prof. X.&#10;Monografia (Curso...) - Instituição."></textarea>
+            </div>
+
+            <div class="input-group">
+                <label>Pistas (Assuntos)</label>
+                <input type="text" id="subjects" placeholder="1. Assunto. 2. Assunto. I. Título.">
+            </div>
+
+            <div class="row">
+                <div class="input-group"><label>CDD</label><input type="text" id="cdd"></div>
+                <div class="input-group"><label>CDU</label><input type="text" id="cdu"></div>
+            </div>
+
+            <div class="input-group highlight-group">
+                <label>Responsável Técnico (Obrigatório)</label>
+                <div class="row">
+                    <input type="text" id="libName" placeholder="Nome do Bibliotecário">
+                    <input type="text" id="libCRB" placeholder="CRB-XX/XXXX">
+                </div>
+                <input type="text" id="instInfo" placeholder="Sigla da Instituição (Ex: UNIPÊ / BC)" style="margin-top: 5px;">
+            </div>
+
+            <div class="input-group">
+                <label>Cutter</label>
+                <div class="row"><input type="text" id="cutter"><button id="btnCalcCutter" class="action-btn secondary">Gerar</button></div>
+            </div>
+        </div>
+
+        <div class="preview-section">
+            <div id="cardPreview" class="catalog-card-abnt">
+                <div class="card-content-wrapper">
+                    <div class="cutter-col" id="prevCutter"></div>
+                    <div class="text-col">
+                        <div id="prevAuthor" class="author-line"></div>
+                        <div id="prevBody" class="body-text"></div>
+                        <div id="prevPhys" class="phys-line"></div>
+                        <div id="prevNotes" class="notes-block"></div>
+                        <div id="prevIsbn" class="isbn-line"></div>
+                        <div id="prevSubjects" class="subjects-line"></div>
+                    </div>
+                </div>
+
+                <div class="card-footer">
+                    <div id="prevInst" class="footer-left"></div>
+                    <div class="footer-right">
+                        <div id="prevCdd"></div>
+                        <div id="prevCdu"></div>
+                    </div>
+                </div>
+                
+                <div id="prevLib" class="librarian-text"></div>
+            </div>
+            
+            <div class="actions">
+                <button id="btnDownload" class="action-btn primary">Baixar PDF</button>
+                <button id="btnClear" class="action-btn danger">Limpar</button>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="app.js"></script>
+<script>
+    if('serviceWorker' in navigator) navigator.serviceWorker.register('./service-worker.js');
+</script>
+</body>
+</html>
