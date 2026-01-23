@@ -1,33 +1,27 @@
 document.addEventListener('DOMContentLoaded', () => {
-    const { jsPDF } = window.jspdf;
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./service-worker.js').catch(console.error);
+    }
 
-    const inputs = {
-        surname: document.getElementById('authorSurname'),
-        name: document.getElementById('authorName'),
-        title: document.getElementById('title'),
-        subtitle: document.getElementById('subtitle'),
-        edition: document.getElementById('edition'),
-        year: document.getElementById('year'),
-        city: document.getElementById('city'),
-        publisher: document.getElementById('publisher'),
-        pages: document.getElementById('pages'),
-        isbn: document.getElementById('isbn'),
-        notes: document.getElementById('notes'),
-        subjects: document.getElementById('subjects'),
-        cdd: document.getElementById('cdd'),
-        cdu: document.getElementById('cdu'),
-        cutter: document.getElementById('cutter'),
-        // Novos campos separados
-        libName: document.getElementById('libName'),
-        libCRB: document.getElementById('libCRB'),
-        instInfo: document.getElementById('instInfo')
-    };
+    const fields = [
+        'surname', 'name', 'title', 'subtitle', 'origTitle', 'organizer', 'translator', 
+        'illustrator', 'prefaciator', 'edition', 'year', 'city', 'publisher', 
+        'pages', 'dimensions', 'series', 'isbn', 'materialType', 'notes', 
+        'subjects', 'cdd', 'cdu', 'cutter', 'libName', 'libCRB', 'instInfo'
+    ];
+    
+    const inputs = fields.reduce((acc, id) => {
+        const domId = id === 'surname' ? 'authorSurname' : id === 'name' ? 'authorName' : id;
+        acc[id] = document.getElementById(domId);
+        return acc;
+    }, {});
 
     const prev = {
         cutter: document.getElementById('prevCutter'),
         author: document.getElementById('prevAuthor'),
         body: document.getElementById('prevBody'),
         phys: document.getElementById('prevPhys'),
+        series: document.getElementById('prevSeries'),
         notes: document.getElementById('prevNotes'),
         isbn: document.getElementById('prevIsbn'),
         subjects: document.getElementById('prevSubjects'),
@@ -38,141 +32,108 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     function updateCard() {
-        const surname = inputs.surname.value;
-        const name = inputs.name.value;
+        const v = (key) => inputs[key] ? inputs[key].value.trim() : '';
+
+        // 1. Cabeçalho
+        prev.author.textContent = (v('surname') && v('name')) ? `${v('surname')}, ${v('name')}.` : '';
+
+        // 2. Área de Título e Responsabilidade
+        let titleBlock = v('title');
+        if (v('subtitle')) titleBlock += `: ${v('subtitle')}`;
         
-        // Cutter
-        prev.cutter.innerText = inputs.cutter.value;
+        const resp = [];
+        if (v('name') && v('surname')) resp.push(`/ ${v('name')} ${v('surname')}`);
+        if (v('organizer')) resp.push(`; organização de ${v('organizer')}`);
+        if (v('translator')) resp.push(`; tradução de ${v('translator')}`);
+        if (v('illustrator')) resp.push(`; ilustrações de ${v('illustrator')}`);
+        if (v('prefaciator')) resp.push(`; prefácio de ${v('prefaciator')}`);
 
-        // Autor
-        prev.author.innerText = surname && name ? `${surname}, ${name}.` : '';
+        let bodyText = titleBlock + (resp.length > 0 ? ` ${resp.join(' ')}.` : '.');
 
-        // Corpo
-        let text = '';
-        text += inputs.title.value;
-        if(inputs.subtitle.value) text += `: ${inputs.subtitle.value}`;
+        // 3. Edição e Publicação
+        if (v('edition')) bodyText += ` -- ${v('edition')}.`;
         
-        if(name && surname) text += ` / ${name} ${surname}.`;
-        else text += '.';
+        const pub = [];
+        if (v('city')) pub.push(` -- ${v('city')}`);
+        if (v('publisher')) pub.push(` : ${v('publisher')}`);
+        if (v('year')) pub.push(`, ${v('year')}.`);
+        bodyText += pub.join('');
 
-        if(inputs.edition.value) text += ` -- ${inputs.edition.value}`; 
+        prev.body.textContent = bodyText;
 
-        let imprenta = '';
-        if(inputs.city.value) imprenta += ` -- ${inputs.city.value}`; 
-        if(inputs.publisher.value) imprenta += ` : ${inputs.publisher.value}`; 
-        if(inputs.year.value) imprenta += `, ${inputs.year.value}.`; 
-        
-        text += imprenta;
-        prev.body.innerText = text;
+        // 4. Descrição Física e Material
+        let physText = v('pages');
+        if (v('dimensions')) physText += ` ; ${v('dimensions')}.`;
+        if (v('materialType') !== 'impresso') physText += ` -- (${v('materialType')}).`;
+        prev.phys.textContent = physText;
 
-        // Física e Notas
-        prev.phys.innerText = inputs.pages.value ? `${inputs.pages.value}` : '';
-        prev.notes.innerText = inputs.notes.value;
-        prev.isbn.innerText = inputs.isbn.value ? `ISBN ${inputs.isbn.value}` : '';
-        prev.subjects.innerText = inputs.subjects.value;
+        // 5. Notas e Título Original
+        let fullNotes = v('notes');
+        if (v('origTitle')) fullNotes = `Tradução de: ${v('origTitle')}.\n` + fullNotes;
+        prev.notes.textContent = fullNotes;
 
-        // Rodapé Institucional
-        prev.inst.innerText = inputs.instInfo.value;
-        prev.cdd.innerText = inputs.cdd.value ? `CDD ${inputs.cdd.value}` : '';
-        prev.cdu.innerText = inputs.cdu.value ? `CDU ${inputs.cdu.value}` : '';
+        // 6. Restante dos campos
+        prev.cutter.textContent = v('cutter');
+        prev.series.textContent = v('series');
+        prev.isbn.textContent = v('isbn') ? `ISBN ${v('isbn')}` : '';
+        prev.subjects.textContent = v('subjects');
+        prev.inst.textContent = v('instInfo');
+        prev.cdd.textContent = v('cdd') ? `CDD ${v('cdd')}` : '';
+        prev.cdu.textContent = v('cdu') ? `CDU ${v('cdu')}` : '';
 
-        // --- LÓGICA DO BIBLIOTECÁRIO ---
-        const lName = inputs.libName.value;
-        const lCrb = inputs.libCRB.value;
-        
-        if (lName) {
-            // Monta o texto automaticamente
-            let libText = `Bibliotecário(a): ${lName}`;
-            if (lCrb) libText += ` - ${lCrb}`;
-            prev.lib.innerText = libText;
-        } else {
-            prev.lib.innerText = '';
-        }
+        const lib = [v('libName'), v('libCRB')].filter(Boolean).join(' - ');
+        prev.lib.textContent = lib ? `Bibliotecário(a): ${lib}` : '';
     }
 
-    Object.values(inputs).forEach(el => el.addEventListener('input', updateCard));
+    // Eventos e Funções de Apoio (Cutter, Limpar, Tema)
+    Object.values(inputs).forEach(el => el && el.addEventListener('input', updateCard));
 
     document.getElementById('btnCalcCutter').onclick = () => {
-        const s = inputs.surname.value;
-        const t = inputs.title.value;
-        if(!s) return;
-        const first = s.charAt(0).toUpperCase();
-        let num = 0;
-        const sub = s.substring(1, 4).toLowerCase();
-        for(let i=0; i<sub.length; i++) num += sub.charCodeAt(i);
-        const code = (num % 899) + 100;
-        const titleL = t ? t.charAt(0).toLowerCase() : '';
-        inputs.cutter.value = `${first}${code}${titleL}`;
+        const s = v('surname'), t = v('title');
+        if (!s) return;
+        const code = (s.substring(1,4).split('').reduce((a,b)=>a+b.charCodeAt(0),0) % 899) + 100;
+        inputs.cutter.value = `${s[0].toUpperCase()}${code}${t ? t[0].toLowerCase() : ''}`;
         updateCard();
-    };
-
-    // --- PDF ---
-    document.getElementById('btnDownload').onclick = () => {
-        const doc = new jsPDF({ orientation: 'landscape', unit: 'cm', format: [12.5, 7.5] });
-        doc.setFont("times", "normal");
-        doc.setFontSize(10);
-        doc.rect(0, 0, 12.5, 7.5); 
-
-        const cutterX = 1.3;
-        const textX = 3.0;
-        const width = 8.5; 
-        let cursorY = 1.5;
-
-        doc.text(inputs.cutter.value, cutterX, 2.0);
-
-        if(prev.author.innerText) {
-            doc.text(prev.author.innerText, textX, cursorY);
-            cursorY += 0.5;
-        }
-
-        const indentSpace = "      "; 
-        const bodyRaw = indentSpace + prev.body.innerText;
-        const bodyLines = doc.splitTextToSize(bodyRaw, width);
-        doc.text(bodyLines, textX, cursorY);
-        cursorY += (bodyLines.length * 0.45);
-
-        doc.text(indentSpace + prev.phys.innerText, textX, cursorY);
-        cursorY += 0.5;
-
-        if(prev.notes.innerText) {
-            const notesLines = doc.splitTextToSize(indentSpace + prev.notes.innerText, width);
-            doc.text(notesLines, textX, cursorY);
-            cursorY += (notesLines.length * 0.45);
-        }
-
-        if(prev.isbn.innerText) {
-            doc.text(indentSpace + prev.isbn.innerText, textX, cursorY);
-            cursorY += 0.5;
-        }
-
-        const subjLines = doc.splitTextToSize(indentSpace + prev.subjects.innerText, width);
-        doc.text(subjLines, textX, cursorY);
-
-        doc.setFontSize(9);
-        doc.text(prev.inst.innerText, 1.5, 6.8); 
-        if(prev.cdd.innerText) doc.text(prev.cdd.innerText, 11.5, 6.4, { align: 'right' });
-        if(prev.cdu.innerText) doc.text(prev.cdu.innerText, 11.5, 6.8, { align: 'right' });
-
-        // Bibliotecário Centralizado
-        doc.setFontSize(8);
-        doc.text(prev.lib.innerText, 6.25, 7.2, { align: 'center' });
-
-        doc.save(`ficha_${inputs.surname.value}.pdf`);
     };
 
     document.getElementById('btnClear').onclick = () => {
-        Object.values(inputs).forEach(el => el.value = '');
+        Object.values(inputs).forEach(el => el && (el.value = ''));
         updateCard();
     };
 
-    // Tema
-    const toggleSwitch = document.querySelector('#checkbox');
-    const setTheme = (t) => {
-        document.documentElement.setAttribute('data-theme', t);
-        localStorage.setItem('theme', t);
-        toggleSwitch.checked = (t === 'dark');
-        document.getElementById('theme-icon').innerText = (t === 'dark') ? '☀️' : '🌙';
+    // --- PDF EXPORT ---
+    document.getElementById('btnDownload').onclick = () => {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'landscape', unit: 'cm', format: [12.5, 7.5] });
+        doc.setFont("times", "normal");
+        
+        const draw = (txt, x, y, size, align='left', w=8.5) => {
+            if(!txt) return 0;
+            doc.setFontSize(size);
+            const lines = doc.splitTextToSize(txt, w);
+            doc.text(lines, x, y, { align });
+            return lines.length * 0.45;
+        };
+
+        let y = 1.5;
+        draw(prev.cutter.textContent, 1.3, 2.0, 10, 'left', 1.5);
+        y += draw(prev.author.textContent, 3.0, y, 10);
+        y += draw("      " + prev.body.textContent, 3.0, y, 10);
+        y += draw("      " + prev.phys.textContent, 3.0, y, 10);
+        if(v('series')) y += draw("      " + v('series'), 3.0, y, 10);
+        y += draw("      " + prev.notes.textContent, 3.0, y, 10);
+        if(v('isbn')) y += draw("      " + prev.isbn.textContent, 3.0, y, 10);
+        draw("      " + v('subjects'), 3.0, y, 10);
+
+        doc.setFontSize(9);
+        doc.text(v('instInfo'), 1.5, 6.8);
+        if(v('cdd')) doc.text(`CDD ${v('cdd')}`, 11.5, 6.4, {align:'right'});
+        if(v('cdu')) doc.text(`CDU ${v('cdu')}`, 11.5, 6.8, {align:'right'});
+        doc.setFontSize(8);
+        doc.text(prev.lib.textContent, 6.25, 7.2, {align:'center'});
+
+        doc.save(`ficha_${v('surname') || 'gerada'}.pdf`);
     };
-    toggleSwitch.addEventListener('change', (e) => setTheme(e.target.checked ? 'dark' : 'light'));
-    setTheme(localStorage.getItem('theme') || 'light');
+
+    function v(k) { return inputs[k] ? inputs[k].value.trim() : ''; }
 });
