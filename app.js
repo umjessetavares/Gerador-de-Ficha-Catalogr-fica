@@ -3,6 +3,7 @@ document.addEventListener('DOMContentLoaded', () => {
         navigator.serviceWorker.register('./service-worker.js').catch(console.error);
     }
 
+    // LISTA DE CAMPOS
     const fields = [
         'surname', 'name', 'title', 'subtitle', 'origTitle', 'organizer', 'translator', 
         'illustrator', 'prefaciator', 'edition', 'year', 'city', 'publisher', 
@@ -10,6 +11,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'subjects', 'cdd', 'cdu', 'cutter', 'libName', 'libCRB', 'instInfo'
     ];
     
+    // Mapeamento
     const inputs = fields.reduce((acc, id) => {
         const domId = id === 'surname' ? 'authorSurname' : id === 'name' ? 'authorName' : id;
         acc[id] = document.getElementById(domId);
@@ -31,13 +33,13 @@ document.addEventListener('DOMContentLoaded', () => {
         inst: document.getElementById('prevInst')
     };
 
-    function updateCard() {
-        const v = (key) => inputs[key] ? inputs[key].value.trim() : '';
+    function v(k) { return inputs[k] ? inputs[k].value.trim() : ''; }
 
+    function updateCard() {
         // 1. Cabeçalho
         prev.author.textContent = (v('surname') && v('name')) ? `${v('surname')}, ${v('name')}.` : '';
 
-        // 2. Área de Título e Responsabilidade
+        // 2. Corpo (Título / Resp)
         let titleBlock = v('title');
         if (v('subtitle')) titleBlock += `: ${v('subtitle')}`;
         
@@ -61,10 +63,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
         prev.body.textContent = bodyText;
 
-        // 4. Descrição Física e Material
+        // 4. Descrição Física e Suporte (Campo Texto Livre)
         let physText = v('pages');
         if (v('dimensions')) physText += ` ; ${v('dimensions')}.`;
-        if (v('materialType') !== 'impresso') physText += ` -- (${v('materialType')}).`;
+        
+        // Se o usuário digitou algo no suporte (ex: "E-book"), adicionamos entre parênteses ou conforme RDA
+        if (v('materialType')) {
+            physText += ` -- (${v('materialType')}).`; 
+        }
+        
         prev.phys.textContent = physText;
 
         // 5. Notas e Título Original
@@ -72,7 +79,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (v('origTitle')) fullNotes = `Tradução de: ${v('origTitle')}.\n` + fullNotes;
         prev.notes.textContent = fullNotes;
 
-        // 6. Restante dos campos
+        // 6. Restante
         prev.cutter.textContent = v('cutter');
         prev.series.textContent = v('series');
         prev.isbn.textContent = v('isbn') ? `ISBN ${v('isbn')}` : '';
@@ -85,9 +92,28 @@ document.addEventListener('DOMContentLoaded', () => {
         prev.lib.textContent = lib ? `Bibliotecário(a): ${lib}` : '';
     }
 
-    // Eventos e Funções de Apoio (Cutter, Limpar, Tema)
     Object.values(inputs).forEach(el => el && el.addEventListener('input', updateCard));
 
+    // --- Lógica do Modo Noturno (Correção) ---
+    const toggleSwitch = document.querySelector('#checkbox');
+    const setTheme = (theme) => {
+        // Define o atributo no HTML, que o CSS usa para trocar as variáveis
+        document.documentElement.setAttribute('data-theme', theme);
+        localStorage.setItem('theme', theme);
+        toggleSwitch.checked = (theme === 'dark');
+        document.getElementById('theme-icon').textContent = (theme === 'dark') ? '☀️' : '🌙';
+    };
+    
+    // Listener de troca
+    toggleSwitch.addEventListener('change', (e) => {
+        setTheme(e.target.checked ? 'dark' : 'light');
+    });
+    
+    // Carregar preferência salva
+    const savedTheme = localStorage.getItem('theme') || 'light';
+    setTheme(savedTheme);
+
+    // --- Cutter ---
     document.getElementById('btnCalcCutter').onclick = () => {
         const s = v('surname'), t = v('title');
         if (!s) return;
@@ -101,7 +127,7 @@ document.addEventListener('DOMContentLoaded', () => {
         updateCard();
     };
 
-    // --- PDF EXPORT ---
+    // --- PDF ---
     document.getElementById('btnDownload').onclick = () => {
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF({ orientation: 'landscape', unit: 'cm', format: [12.5, 7.5] });
@@ -134,6 +160,4 @@ document.addEventListener('DOMContentLoaded', () => {
 
         doc.save(`ficha_${v('surname') || 'gerada'}.pdf`);
     };
-
-    function v(k) { return inputs[k] ? inputs[k].value.trim() : ''; }
 });

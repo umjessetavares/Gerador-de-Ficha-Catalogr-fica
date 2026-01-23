@@ -12,7 +12,7 @@
 <body>
 <div class="container">
     <div class="header">
-        <h1>Gerador de Ficha - RDA</h1>
+        <h1>Gerador de Ficha Catalográfica</h1>
         <div class="theme-switch-wrapper">
             <label class="theme-switch" for="checkbox">
                 <input type="checkbox" id="checkbox" />
@@ -40,7 +40,7 @@
             </div>
 
             <div class="input-group highlight-group">
-                <label>Colaboradores (RDA)</label>
+                <label>Colaboradores (Opcional)</label>
                 <div class="row">
                     <input type="text" id="organizer" placeholder="Organizador">
                     <input type="text" id="translator" placeholder="Tradutor">
@@ -66,31 +66,27 @@
                 <div class="input-group"><label>Dimensões</label><input type="text" id="dimensions" placeholder="23 cm"></div>
             </div>
 
+            <div class="row">
+                <div class="input-group"><label>ISBN</label><input type="text" id="isbn"></div>
+                <div class="input-group">
+                    <label>Suporte (Opcional)</label>
+                    <input type="text" id="materialType" placeholder="Ex: E-book, Recurso Online">
+                </div>
+            </div>
+
             <div class="input-group">
                 <label>Série / Coleção</label>
                 <input type="text" id="series" placeholder="(Série ; n. 1)">
             </div>
 
             <div class="input-group">
-                <label>Notas Gerais / Bibliografia</label>
+                <label>Notas Gerais</label>
                 <textarea id="notes" rows="2"></textarea>
             </div>
 
-            <div class="row">
-                <div class="input-group"><label>ISBN</label><input type="text" id="isbn"></div>
-                <div class="input-group">
-                    <label>Suporte</label>
-                    <select id="materialType" class="custom-select">
-                        <option value="impresso">Impresso</option>
-                        <option value="ebook">E-book (PDF/ePub)</option>
-                        <option value="digital">Recurso Online</option>
-                    </select>
-                </div>
-            </div>
-
             <div class="input-group">
-                <label>Assuntos e Entradas Secundárias</label>
-                <input type="text" id="subjects" placeholder="1. Assunto. 2. Assunto. I. Tradutor. II. Título.">
+                <label>Assuntos</label>
+                <input type="text" id="subjects" placeholder="1. Assunto. I. Título.">
             </div>
 
             <div class="row">
@@ -102,8 +98,8 @@
             <div class="input-group highlight-group">
                 <label>Responsável Técnico</label>
                 <div class="row">
-                    <input type="text" id="libName" placeholder="Nome do Bibliotecário">
-                    <input type="text" id="libCRB" placeholder="CRB-X/0000">
+                    <input type="text" id="libName" placeholder="Nome">
+                    <input type="text" id="libCRB" placeholder="CRB">
                 </div>
                 <input type="text" id="instInfo" placeholder="Instituição" style="margin-top: 5px;">
             </div>
